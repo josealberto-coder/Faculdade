@@ -1,8 +1,8 @@
-const HORARIOS = [9, 10, 11];
+const HORARIOS = [14, 10, 11];
         const LIMITE_ESTUDANTES = 2;
 
         let reservasSala = JSON.parse(localStorage.getItem("reservas_sala1")) || {
-            9: [],
+            14: [],
             10: [],
             11: []
         };
