@@ -229,12 +229,14 @@ body {
     color: var(--cor2);
 }
 
-.card_horario.parcial .status_pill {
+.card_horario.parcial .status_pill,
+.status_pill.parcial {
     background-color: var(--cor3);
     color: white;
 }
 
-.card_horario.lotado .status_pill {
+.card_horario.lotado .status_pill,
+.status_pill.lotado {
     background-color: var(--cor2);
     color: var(--cor4);
 }
@@ -397,6 +399,24 @@ body {
     box-shadow: 0 0 0 2px var(--cor1);
 }
 
+.lista_consulta_horarios {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.linha_consulta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background-color: rgba(11, 19, 74, 0.06);
+    border: 1px solid rgba(11, 19, 74, 0.12);
+}
+
+.btn_acao_aba,
 #btn_limpar_historico {
     border: none;
     background-color: var(--cor2);
@@ -408,6 +428,7 @@ body {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+.btn_acao_aba:hover,
 #btn_limpar_historico:hover {
     background-color: var(--cor3);
     color: white;
@@ -464,6 +485,19 @@ body {
 .btn_remover_item:hover {
     background-color: var(--cor2);
     color: var(--cor4);
+}
+
+.btn:disabled,
+.btn_remover_item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+
+.btn_remover_item:disabled:hover {
+    background-color: rgba(11, 19, 74, 0.12);
+    color: var(--cor2);
 }
 
 @media (max-width: 720px) {

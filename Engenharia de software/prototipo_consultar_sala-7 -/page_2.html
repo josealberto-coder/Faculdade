@@ -1,4 +1,3 @@
-HTML
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -22,7 +21,10 @@ HTML
         </header>
 
         <nav class="barra_abas" aria-label="Navegação do painel">
-            <button type="button" class="aba_btn ativa" id="btn_aba_reservas" onclick="alternarAba('reservas')">
+            <button type="button" class="aba_btn ativa" id="btn_aba_consultar" onclick="alternarAba('consultar')">
+                Consultar Horários
+            </button>
+            <button type="button" class="aba_btn" id="btn_aba_reservas" onclick="alternarAba('reservas')">
                 Horários e Reservas
             </button>
             <button type="button" class="aba_btn" id="btn_aba_minhas_reservas" onclick="alternarAba('minhas_reservas')">
@@ -35,8 +37,23 @@ HTML
 
         <div id="alerta_feedback" class="alerta_feedback" role="status" aria-live="polite"></div>
 
-        <!-- ABA 1: HORÁRIOS E RESERVAS -->
-        <div id="conteudo_aba_reservas" class="conteudo_aba ativa">
+        <!-- ABA 1: CONSULTAR HORÁRIOS -->
+        <div id="conteudo_aba_consultar" class="conteudo_aba ativa">
+            <section class="painel_secao" aria-label="Consulta de horários da Sala-1">
+                <div class="cabecalho_secao">
+                    <div>
+                        <h2>Consultar Horários • Sala-1</h2>
+                        <span class="subtitulo_secao">Apenas horários com vagas disponíveis na sala</span>
+                    </div>
+                    <button type="button" class="btn_acao_aba" onclick="alternarAba('reservas')">Ir para Reservas</button>
+                </div>
+
+                <ul class="lista_consulta_horarios" id="lista_consulta_horarios"></ul>
+            </section>
+        </div>
+
+        <!-- ABA 2: HORÁRIOS E RESERVAS -->
+        <div id="conteudo_aba_reservas" class="conteudo_aba">
             <section class="grade_horarios" aria-label="Disponibilidade por horário">
                 <article class="card_horario" id="card_14h">
                     <div class="topo_card">
@@ -98,18 +115,18 @@ HTML
                 <div class="grupo_botoes">
                     <button type="button" class="btn btn_reservar" onclick="reservarSala()">Reservar</button>
                     <button type="button" class="btn btn_trocar" onclick="trocarHorario()">Trocar</button>
-                    <button type="button" class="btn btn_cancelar" onclick="cancelarReserva()">Cancelar</button>
+                    <button type="button" class="btn btn_cancelar" id="btn_cancelar_principal" onclick="cancelarReserva()">Cancelar</button>
                 </div>
             </section>
         </div>
 
-        <!-- ABA 2: MINHAS RESERVAS -->
+        <!-- ABA 3: MINHAS RESERVAS -->
         <div id="conteudo_aba_minhas_reservas" class="conteudo_aba">
             <section class="painel_secao" id="minhas_reservas">
                 <div class="cabecalho_secao">
                     <div>
                         <h2>Minhas Reservas</h2>
-                        <span class="subtitulo_secao">Consulte as reservas ativas e cancele quando necessário</span>
+                        <span class="subtitulo_secao">Cancelamento permitido apenas antes do horário previsto</span>
                     </div>
                 </div>
 
@@ -127,7 +144,7 @@ HTML
             </section>
         </div>
 
-        <!-- ABA 3: MINHAS TROCAS -->
+        <!-- ABA 4: MINHAS TROCAS -->
         <div id="conteudo_aba_trocas" class="conteudo_aba">
             <section class="painel_secao" id="historico_trocas">
                 <div class="cabecalho_secao">
@@ -152,5 +169,7 @@ HTML
             </section>
         </div>
     </main>
+
     <script src="script.js"></script>
 </body>
+</html>
