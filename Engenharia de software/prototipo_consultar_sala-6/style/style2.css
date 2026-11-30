@@ -480,3 +480,47 @@ body {
         align-items: stretch;
     }
 }
+
+.lista_consulta_horarios {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.linha_consulta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background-color: rgba(11, 19, 74, 0.06);
+    border: 1px solid rgba(11, 19, 74, 0.12);
+}
+
+.status_pill.parcial {
+    background-color: var(--cor3);
+    color: white;
+}
+
+.status_pill.lotado {
+    background-color: var(--cor2);
+    color: var(--cor4);
+}
+
+.btn_acao_aba {
+    border: none;
+    background-color: var(--cor3);
+    color: white;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn_acao_aba:hover {
+    background-color: var(--cor2);
+    color: var(--cor4);
+    transform: translateY(-1px);
+}

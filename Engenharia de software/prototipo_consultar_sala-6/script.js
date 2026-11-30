@@ -24,10 +24,12 @@ const HORARIOS = [14, 10, 11];
         };
 
         const alternarAba = (aba) => {
+            document.getElementById("btn_aba_consultar").classList.toggle("ativa", aba === "consultar");
             document.getElementById("btn_aba_reservas").classList.toggle("ativa", aba === "reservas");
             document.getElementById("btn_aba_minhas_reservas").classList.toggle("ativa", aba === "minhas_reservas");
             document.getElementById("btn_aba_trocas").classList.toggle("ativa", aba === "trocas");
 
+            document.getElementById("conteudo_aba_consultar").classList.toggle("ativa", aba === "consultar");
             document.getElementById("conteudo_aba_reservas").classList.toggle("ativa", aba === "reservas");
             document.getElementById("conteudo_aba_minhas_reservas").classList.toggle("ativa", aba === "minhas_reservas");
             document.getElementById("conteudo_aba_trocas").classList.toggle("ativa", aba === "trocas");
@@ -251,12 +253,20 @@ const HORARIOS = [14, 10, 11];
                 const vagas = document.getElementById(`vagas_${hora}h`);
                 const lista = document.getElementById(`ocupantes_${hora}h`);
 
-                vagas.textContent = `${estudantes.length} de ${LIMITE_ESTUDANTES} vagas ocupadas`;
+                const pillConsulta = document.getElementById(`pill_consulta_${hora}h`);
+                const detalheConsulta = document.getElementById(`detalhe_consulta_${hora}h`);
+
+                const textoVagas = `${estudantes.length} de ${LIMITE_ESTUDANTES} vagas ocupadas`;
+                vagas.textContent = textoVagas;
                 lista.innerHTML = "";
                 card.classList.remove("parcial", "lotado");
+                pillConsulta.classList.remove("parcial", "lotado");
 
                 if (estudantes.length === 0) {
                     pill.textContent = "Livre";
+                    pillConsulta.textContent = "Livre";
+                    detalheConsulta.textContent = `${textoVagas} • Nenhum estudante`;
+
                     const li = document.createElement("li");
                     li.className = "vazio";
                     li.textContent = "Nenhum estudante reservado";
@@ -264,11 +274,17 @@ const HORARIOS = [14, 10, 11];
                 } else {
                     if (estudantes.length === 1) {
                         pill.textContent = "1 vaga restante";
+                        pillConsulta.textContent = "1 vaga restante";
                         card.classList.add("parcial");
+                        pillConsulta.classList.add("parcial");
                     } else {
                         pill.textContent = "Lotado";
+                        pillConsulta.textContent = "Lotado";
                         card.classList.add("lotado");
+                        pillConsulta.classList.add("lotado");
                     }
+
+                    detalheConsulta.textContent = `${textoVagas} • ${estudantes.join(" e ")}`;
 
                     estudantes.forEach((nome) => {
                         const li = document.createElement("li");
