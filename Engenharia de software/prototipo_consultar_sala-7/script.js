@@ -1,23 +1,168 @@
 const HORARIOS = [14, 10, 11];
         const LIMITE_ESTUDANTES = 2;
+        const ANTECEDENCIA_LEMBRETE_MINUTOS = 30;
 
-        let reservasSala = JSON.parse(localStorage.getItem("reservas_sala1")) || {
+        const obterDataHojeISO = () => {
+            const agora = new Date();
+            const ano = agora.getFullYear();
+            const mes = String(agora.getMonth() + 1).padStart(2, "0");
+            const dia = String(agora.getDate()).padStart(2, "0");
+            return `${ano}-${mes}-${dia}`;
+        };
+
+        const formatarDataBR = (dataISO) => {
+            if (!dataISO || !/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return dataISO || "";
+            const [ano, mes, dia] = dataISO.split("-");
+            return `${dia}/${mes}/${ano}`;
+        };
+
+        const normalizarNome = (nome) => String(nome || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+        const criarEstruturaDia = () => ({
             14: [],
             10: [],
             11: []
-        };
-
-        let lembretesEnviados = JSON.parse(localStorage.getItem("lembretes_sala1")) || {};
-        let historicoTrocas = JSON.parse(localStorage.getItem("historico_trocas_sala1")) || [];
-        let timerFeedback = null;
-
-        HORARIOS.forEach((hora) => {
-            if (!Array.isArray(reservasSala[hora])) {
-                reservasSala[hora] = reservasSala[hora] ? [reservasSala[hora]] : [];
-            }
         });
 
-        const podeCancelarHorario = (hora) => {
+        const carregarReservas = () => {
+            try {
+                const bruto = JSON.parse(localStorage.getItem("reservas_sala1"));
+                if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) {
+                    return { [obterDataHojeISO()]: criarEstruturaDia() };
+                }
+
+                const ehFormatoAntigo = HORARIOS.some((h) => Array.isArray(bruto[h]) || Array.isArray(bruto[String(h)]));
+                if (ehFormatoAntigo) {
+                    const hoje = obterDataHojeISO();
+                    const migrado = { [hoje]: criarEstruturaDia() };
+                    HORARIOS.forEach((h) => {
+                        const lista = bruto[h] || bruto[String(h)];
+                        migrado[hoje][h] = Array.isArray(lista) ? [...lista] : [];
+                    });
+                    return migrado;
+                }
+
+                const resultado = {};
+                Object.keys(bruto).forEach((dataChave) => {
+                    const dia = bruto[dataChave];
+                    if (!dia || typeof dia !== "object") return;
+                    resultado[dataChave] = criarEstruturaDia();
+                    HORARIOS.forEach((h) => {
+                        const lista = dia[h] || dia[String(h)];
+                        resultado[dataChave][h] = Array.isArray(lista) ? [...lista] : [];
+                    });
+                });
+
+                return Object.keys(resultado).length > 0
+                    ? resultado
+                    : { [obterDataHojeISO()]: criarEstruturaDia() };
+            } catch (e) {
+                return { [obterDataHojeISO()]: criarEstruturaDia() };
+            }
+        };
+
+        let reservasPorData = carregarReservas();
+        let lembretesEnviados = JSON.parse(localStorage.getItem("lembretes_sala1")) || {};
+        let historicoTrocas = JSON.parse(localStorage.getItem("historico_trocas_sala1")) || [];
+        let dataAtivaISO = obterDataHojeISO();
+        let modoDataAtual = "hoje";
+        let timerFeedback = null;
+
+        const garantirData = (dataISO) => {
+            const chave = dataISO || obterDataHojeISO();
+            if (!reservasPorData[chave] || typeof reservasPorData[chave] !== "object") {
+                reservasPorData[chave] = criarEstruturaDia();
+            }
+            HORARIOS.forEach((h) => {
+                if (!Array.isArray(reservasPorData[chave][h])) {
+                    reservasPorData[chave][h] = [];
+                }
+            });
+            return chave;
+        };
+
+        const obterMapaDia = (dataISO) => {
+            const chave = garantirData(dataISO);
+            return reservasPorData[chave];
+        };
+
+        const atualizarVisibilidadeInputsData = () => {
+            const escolher = modoDataAtual === "escolher";
+            const inputConsulta = document.getElementById("filtro_data_consulta");
+            const inputReserva = document.getElementById("input_data_reserva");
+
+            if (inputConsulta) inputConsulta.style.display = escolher ? "inline-block" : "none";
+            if (inputReserva) inputReserva.style.display = escolher ? "block" : "none";
+        };
+
+        const alterarModoData = (novoModo) => {
+            modoDataAtual = novoModo === "escolher" ? "escolher" : "hoje";
+            document.getElementById("modo_data_consulta").value = modoDataAtual;
+            document.getElementById("modo_data_reserva").value = modoDataAtual;
+            atualizarVisibilidadeInputsData();
+
+            if (modoDataAtual === "hoje") {
+                sincronizarDataGlobal(obterDataHojeISO());
+            } else {
+                const atual = obterDataSelecionada();
+                sincronizarDataGlobal(atual);
+            }
+        };
+
+        const obterDataSelecionada = () => {
+            if (modoDataAtual === "hoje") {
+                const hoje = obterDataHojeISO();
+                dataAtivaISO = garantirData(hoje);
+                return dataAtivaISO;
+            }
+
+            const inputReserva = document.getElementById("input_data_reserva");
+            const inputConsulta = document.getElementById("filtro_data_consulta");
+            const valor = (inputReserva && inputReserva.value) || (inputConsulta && inputConsulta.value) || dataAtivaISO || obterDataHojeISO();
+            dataAtivaISO = garantirData(valor);
+            return dataAtivaISO;
+        };
+
+        const sincronizarDataGlobal = (novaData) => {
+            const dataValida = garantirData(novaData || obterDataHojeISO());
+            dataAtivaISO = dataValida;
+            document.getElementById("input_data_reserva").value = dataValida;
+            document.getElementById("filtro_data_consulta").value = dataValida;
+
+            if (dataValida !== obterDataHojeISO() && modoDataAtual !== "escolher") {
+                modoDataAtual = "escolher";
+                document.getElementById("modo_data_consulta").value = "escolher";
+                document.getElementById("modo_data_reserva").value = "escolher";
+                atualizarVisibilidadeInputsData();
+            }
+
+            atualizarInterface();
+        };
+
+        const encontrarReservaAtivaDoAluno = (nomeEstudante) => {
+            const alvo = normalizarNome(nomeEstudante);
+            const datasOrdenadas = Object.keys(reservasPorData).sort();
+
+            for (const dataISO of datasOrdenadas) {
+                const dia = reservasPorData[dataISO];
+                if (!dia || typeof dia !== "object") continue;
+
+                for (const hora of HORARIOS) {
+                    const estudantes = Array.isArray(dia[hora]) ? dia[hora] : [];
+                    const encontrado = estudantes.find((e) => normalizarNome(e) === alvo);
+                    if (encontrado) {
+                        return { dataISO, hora, estudante: encontrado };
+                    }
+                }
+            }
+            return null;
+        };
+
+        const podeCancelarReserva = (dataISO, hora) => {
+            const hojeISO = obterDataHojeISO();
+            if (dataISO > hojeISO) return true;
+            if (dataISO < hojeISO) return false;
+
             const agora = new Date();
             const minutosAtuais = agora.getHours() * 60 + agora.getMinutes();
             const minutosPrevistos = hora * 60;
@@ -25,7 +170,7 @@ const HORARIOS = [14, 10, 11];
         };
 
         const salvarEstado = () => {
-            localStorage.setItem("reservas_sala1", JSON.stringify(reservasSala));
+            localStorage.setItem("reservas_sala1", JSON.stringify(reservasPorData));
             localStorage.setItem("lembretes_sala1", JSON.stringify(lembretesEnviados));
             localStorage.setItem("historico_trocas_sala1", JSON.stringify(historicoTrocas));
         };
@@ -58,12 +203,12 @@ const HORARIOS = [14, 10, 11];
             if (timerFeedback) clearTimeout(timerFeedback);
             timerFeedback = setTimeout(() => {
                 box.classList.remove("visivel");
-            }, 5000);
+            }, 6000);
         };
 
         const obterNomeInput = () => {
             const input = document.getElementById("input_estudante");
-            const nome = input.value.trim();
+            const nome = input.value.trim().replace(/\s+/g, " ");
 
             if (!nome) {
                 mostrarFeedback("Informe o nome do estudante para continuar.", "erro");
@@ -75,14 +220,15 @@ const HORARIOS = [14, 10, 11];
         };
 
         const atualizarEstadoBotaoCancelarPrincipal = () => {
+            const dataISO = obterDataSelecionada();
             const horaSelecionada = parseInt(document.getElementById("select_horario_principal").value, 10);
             const btnCancelar = document.getElementById("btn_cancelar_principal");
-            const permitido = podeCancelarHorario(horaSelecionada);
+            const permitido = podeCancelarReserva(dataISO, horaSelecionada);
 
             btnCancelar.disabled = !permitido;
             btnCancelar.title = permitido
-                ? "Cancelar reserva neste horário"
-                : `O horário das ${String(horaSelecionada).padStart(2, "0")}:00 já iniciou ou passou.`;
+                ? "Cancelar reserva neste horário e data"
+                : `O horário das ${String(horaSelecionada).padStart(2, "0")}:00 em ${formatarDataBR(dataISO)} já iniciou ou passou.`;
         };
 
         const atualizarOpcoesDestino = () => {
@@ -101,23 +247,25 @@ const HORARIOS = [14, 10, 11];
         };
 
         const renderizarConsultaDisponiveis = () => {
+            const dataISO = obterDataSelecionada();
+            const mapaDia = obterMapaDia(dataISO);
             const listaConsulta = document.getElementById("lista_consulta_horarios");
             listaConsulta.innerHTML = "";
 
             const horariosDisponiveis = HORARIOS.filter(
-                (hora) => (reservasSala[hora] || []).length < LIMITE_ESTUDANTES
+                (hora) => (mapaDia[hora] || []).length < LIMITE_ESTUDANTES
             );
 
             if (horariosDisponiveis.length === 0) {
                 const liVazio = document.createElement("li");
                 liVazio.className = "lista_vazia";
-                liVazio.textContent = "Não há horários disponíveis no momento (todos estão lotados).";
+                liVazio.textContent = `Não há horários disponíveis em ${formatarDataBR(dataISO)} (todos estão lotados).`;
                 listaConsulta.appendChild(liVazio);
                 return;
             }
 
             horariosDisponiveis.forEach((hora) => {
-                const estudantes = reservasSala[hora];
+                const estudantes = mapaDia[hora] || [];
                 const textoVagas = `${estudantes.length} de ${LIMITE_ESTUDANTES} vagas ocupadas`;
                 const parcial = estudantes.length === 1;
 
@@ -128,7 +276,7 @@ const HORARIOS = [14, 10, 11];
                 info.className = "info_item";
 
                 const horaEl = document.createElement("strong");
-                horaEl.textContent = `${String(hora).padStart(2, "0")}:00`;
+                horaEl.textContent = `${String(hora).padStart(2, "0")}:00 • ${formatarDataBR(dataISO)}`;
 
                 const detalheEl = document.createElement("span");
                 detalheEl.textContent = estudantes.length === 0
@@ -148,43 +296,54 @@ const HORARIOS = [14, 10, 11];
             });
         };
 
-        const cancelarReservaDireta = (hora, nomeEstudante) => {
-            if (!podeCancelarHorario(hora)) {
+        const cancelarReservaDireta = (dataISO, hora, nomeEstudante) => {
+            if (!podeCancelarReserva(dataISO, hora)) {
                 mostrarFeedback(
-                    `Não é possível cancelar a reserva das ${String(hora).padStart(2, "0")}:00 após o início do horário.`,
+                    `Não é possível cancelar a reserva das ${String(hora).padStart(2, "0")}:00 em ${formatarDataBR(dataISO)} após o início do horário.`,
                     "erro"
                 );
                 renderizarMinhasReservas();
                 return;
             }
 
-            const estudantes = reservasSala[hora];
-            const indice = estudantes.findIndex((e) => e.toLowerCase() === nomeEstudante.toLowerCase());
+            const mapaDia = obterMapaDia(dataISO);
+            const estudantes = mapaDia[hora];
+            const indice = estudantes.findIndex((e) => normalizarNome(e) === normalizarNome(nomeEstudante));
             if (indice === -1) return;
 
             estudantes.splice(indice, 1);
             salvarEstado();
             atualizarInterface();
-            mostrarFeedback(`Reserva de ${nomeEstudante} às ${String(hora).padStart(2, "0")}:00 cancelada.`, "info");
+            mostrarFeedback(
+                `Reserva de ${nomeEstudante} às ${String(hora).padStart(2, "0")}:00 (${formatarDataBR(dataISO)}) cancelada.`,
+                "info"
+            );
         };
 
         const renderizarMinhasReservas = () => {
             const lista = document.getElementById("lista_minhas_reservas");
             const contador = document.getElementById("contador_reservas");
-            const filtro = (document.getElementById("input_filtro_reservas").value || "").trim().toLowerCase();
+            const filtro = normalizarNome(document.getElementById("input_filtro_reservas").value || "");
 
             const todasReservas = [];
-            HORARIOS.forEach((hora) => {
-                reservasSala[hora].forEach((estudante) => {
-                    todasReservas.push({ hora, estudante });
+            Object.keys(reservasPorData)
+                .sort()
+                .forEach((dataISO) => {
+                    const dia = reservasPorData[dataISO];
+                    if (!dia || typeof dia !== "object") return;
+                    HORARIOS.forEach((hora) => {
+                        const listaHora = Array.isArray(dia[hora]) ? dia[hora] : [];
+                        listaHora.forEach((estudante) => {
+                            todasReservas.push({ dataISO, hora, estudante });
+                        });
+                    });
                 });
-            });
 
             contador.textContent = todasReservas.length;
             lista.innerHTML = "";
 
             const filtradas = todasReservas.filter(
-                (item) => !filtro || item.estudante.toLowerCase().includes(filtro)
+                (item) => !filtro || normalizarNome(item.estudante).includes(filtro)
             );
 
             if (filtradas.length === 0) {
@@ -207,11 +366,11 @@ const HORARIOS = [14, 10, 11];
                 const nomeEl = document.createElement("strong");
                 nomeEl.textContent = item.estudante;
 
-                const permitidoCancelar = podeCancelarHorario(item.hora);
+                const permitidoCancelar = podeCancelarReserva(item.dataISO, item.hora);
                 const detalheEl = document.createElement("span");
                 detalheEl.textContent = permitidoCancelar
-                    ? `Sala-1 • Horário ${String(item.hora).padStart(2, "0")}:00`
-                    : `Sala-1 • Horário ${String(item.hora).padStart(2, "0")}:00 (prazo de cancelamento encerrado)`;
+                    ? `Sala-1 • ${formatarDataBR(item.dataISO)} às ${String(item.hora).padStart(2, "0")}:00`
+                    : `Sala-1 • ${formatarDataBR(item.dataISO)} às ${String(item.hora).padStart(2, "0")}:00 (prazo encerrado)`;
 
                 info.appendChild(nomeEl);
                 info.appendChild(detalheEl);
@@ -223,8 +382,8 @@ const HORARIOS = [14, 10, 11];
                 btnCancelar.textContent = permitidoCancelar ? "Cancelar" : "Encerrado";
                 btnCancelar.title = permitidoCancelar
                     ? "Cancelar esta reserva"
-                    : "Cancelamento disponível apenas antes do horário previsto";
-                btnCancelar.onclick = () => cancelarReservaDireta(item.hora, item.estudante);
+                    : "Cancelamento disponível apenas antes da data e horário previstos";
+                btnCancelar.onclick = () => cancelarReservaDireta(item.dataISO, item.hora, item.estudante);
 
                 li.appendChild(info);
                 li.appendChild(btnCancelar);
@@ -236,7 +395,7 @@ const HORARIOS = [14, 10, 11];
             const lista = document.getElementById("lista_historico_trocas");
             const contador = document.getElementById("contador_trocas");
             const btnLimpar = document.getElementById("btn_limpar_historico");
-            const filtro = (document.getElementById("input_filtro_trocas").value || "").trim().toLowerCase();
+            const filtro = normalizarNome(document.getElementById("input_filtro_trocas").value || "");
 
             contador.textContent = historicoTrocas.length;
             btnLimpar.style.display = historicoTrocas.length > 0 ? "inline-block" : "none";
@@ -244,7 +403,7 @@ const HORARIOS = [14, 10, 11];
 
             const trocasFiltradas = historicoTrocas
                 .map((item, indiceOriginal) => ({ ...item, indiceOriginal }))
-                .filter((item) => !filtro || item.estudante.toLowerCase().includes(filtro));
+                .filter((item) => !filtro || normalizarNome(item.estudante).includes(filtro));
 
             if (trocasFiltradas.length === 0) {
                 const liVazio = document.createElement("li");
@@ -266,8 +425,9 @@ const HORARIOS = [14, 10, 11];
                 const nomeEl = document.createElement("strong");
                 nomeEl.textContent = item.estudante;
 
+                const dataTexto = item.dataISO ? `${formatarDataBR(item.dataISO)} • ` : "";
                 const detalheEl = document.createElement("span");
-                detalheEl.textContent = `De ${String(item.origem).padStart(2, "0")}:00 para ${String(item.destino).padStart(2, "0")}:00 • ${item.horarioRegistro}`;
+                detalheEl.textContent = `${dataTexto}De ${String(item.origem).padStart(2, "0")}:00 para ${String(item.destino).padStart(2, "0")}:00 • ${item.horarioRegistro}`;
 
                 info.appendChild(nomeEl);
                 info.appendChild(detalheEl);
@@ -299,9 +459,9 @@ const HORARIOS = [14, 10, 11];
             mostrarFeedback("Histórico de trocas excluído com sucesso.", "info");
         };
 
-        const dispararLembrete = (hora, estudantes) => {
+        const dispararLembrete = (dataISO, hora, estudantes, minutosFaltantes) => {
             const horarioFmt = `${String(hora).padStart(2, "0")}:00`;
-            const mensagem = `Lembrete: falta menos de 1 hora para a reserva da Sala-1 às ${horarioFmt} (${estudantes.join(" e ")}).`;
+            const mensagem = `Lembrete: faltam ${minutosFaltantes} minutos para a reserva da Sala-1 em ${formatarDataBR(dataISO)} às ${horarioFmt} (${estudantes.join(" e ")}).`;
 
             if ("Notification" in window && Notification.permission === "granted") {
                 new Notification("Lembrete de Reserva • Sala-1", {
@@ -315,32 +475,43 @@ const HORARIOS = [14, 10, 11];
 
         const verificarLembretes = () => {
             const agora = new Date();
-            const horaAtual = agora.getHours();
-            const dataHoje = agora.toISOString().split("T")[0];
+            const minutosAtuais = agora.getHours() * 60 + agora.getMinutes();
+            const hojeISO = obterDataHojeISO();
+            const mapaHoje = reservasPorData[hojeISO];
+            if (!mapaHoje) return;
 
             HORARIOS.forEach((horaReservada) => {
-                const estudantes = reservasSala[horaReservada];
-                const horaAviso = horaReservada - 1;
-                const chaveAviso = `${dataHoje}_${horaReservada}h_${estudantes.join(",")}`;
+                const estudantes = mapaHoje[horaReservada] || [];
+                const minutosReservados = horaReservada * 60;
+                const minutosFaltantes = minutosReservados - minutosAtuais;
+                const chaveAviso = `${hojeISO}_${horaReservada}h_30min_${estudantes.join(",")}`;
 
-                if (estudantes.length > 0 && horaAtual === horaAviso && !lembretesEnviados[chaveAviso]) {
+                if (
+                    estudantes.length > 0 &&
+                    minutosFaltantes > 0 &&
+                    minutosFaltantes <= ANTECEDENCIA_LEMBRETE_MINUTOS &&
+                    !lembretesEnviados[chaveAviso]
+                ) {
                     lembretesEnviados[chaveAviso] = true;
                     salvarEstado();
-                    dispararLembrete(horaReservada, estudantes);
+                    dispararLembrete(hojeISO, horaReservada, estudantes, minutosFaltantes);
                 }
             });
         };
 
         const atualizarInterface = () => {
+            const dataISO = obterDataSelecionada();
+            const mapaDia = obterMapaDia(dataISO);
+
             HORARIOS.forEach((hora) => {
-                const estudantes = reservasSala[hora];
+                const estudantes = mapaDia[hora] || [];
                 const card = document.getElementById(`card_${hora}h`);
                 const pill = document.getElementById(`pill_${hora}h`);
                 const vagas = document.getElementById(`vagas_${hora}h`);
                 const lista = document.getElementById(`ocupantes_${hora}h`);
 
                 const textoVagas = `${estudantes.length} de ${LIMITE_ESTUDANTES} vagas ocupadas`;
-                vagas.textContent = textoVagas;
+                vagas.textContent = `${textoVagas} (${formatarDataBR(dataISO)})`;
                 lista.innerHTML = "";
                 card.classList.remove("parcial", "lotado");
 
@@ -378,16 +549,26 @@ const HORARIOS = [14, 10, 11];
             const nome = obterNomeInput();
             if (!nome) return;
 
-            const hora = parseInt(document.getElementById("select_horario_principal").value, 10);
-            const estudantes = reservasSala[hora];
-
-            if (estudantes.length >= LIMITE_ESTUDANTES) {
-                mostrarFeedback(`O horário das ${String(hora).padStart(2, "0")}:00 já atingiu o limite de 2 estudantes.`, "erro");
+            const reservaExistente = encontrarReservaAtivaDoAluno(nome);
+            if (reservaExistente) {
+                mostrarFeedback(
+                    `${reservaExistente.estudante} já possui uma reserva ativa em ${formatarDataBR(reservaExistente.dataISO)} às ${String(reservaExistente.hora).padStart(2, "0")}:00 (veja na aba Minhas Reservas).`,
+                    "erro"
+                );
+                renderizarMinhasReservas();
                 return;
             }
 
-            if (estudantes.some((e) => e.toLowerCase() === nome.toLowerCase())) {
-                mostrarFeedback(`${nome} já possui reserva às ${String(hora).padStart(2, "0")}:00.`, "erro");
+            const dataISO = obterDataSelecionada();
+            const mapaDia = obterMapaDia(dataISO);
+            const hora = parseInt(document.getElementById("select_horario_principal").value, 10);
+            const estudantes = mapaDia[hora];
+
+            if (estudantes.length >= LIMITE_ESTUDANTES) {
+                mostrarFeedback(
+                    `O horário das ${String(hora).padStart(2, "0")}:00 em ${formatarDataBR(dataISO)} já atingiu o limite de 2 estudantes.`,
+                    "erro"
+                );
                 return;
             }
 
@@ -398,16 +579,20 @@ const HORARIOS = [14, 10, 11];
             estudantes.push(nome);
             salvarEstado();
             atualizarInterface();
-            mostrarFeedback(`Reserva confirmada para ${nome} às ${String(hora).padStart(2, "0")}:00.`, "sucesso");
+            mostrarFeedback(
+                `Reserva confirmada para ${nome} em ${formatarDataBR(dataISO)} às ${String(hora).padStart(2, "0")}:00.`,
+                "sucesso"
+            );
             verificarLembretes();
         };
 
         const cancelarReserva = () => {
+            const dataISO = obterDataSelecionada();
             const hora = parseInt(document.getElementById("select_horario_principal").value, 10);
 
-            if (!podeCancelarHorario(hora)) {
+            if (!podeCancelarReserva(dataISO, hora)) {
                 mostrarFeedback(
-                    `O cancelamento para as ${String(hora).padStart(2, "0")}:00 só é permitido antes do horário previsto.`,
+                    `O cancelamento para ${formatarDataBR(dataISO)} às ${String(hora).padStart(2, "0")}:00 só é permitido antes do horário previsto.`,
                     "erro"
                 );
                 return;
@@ -416,43 +601,61 @@ const HORARIOS = [14, 10, 11];
             const nome = obterNomeInput();
             if (!nome) return;
 
-            const estudantes = reservasSala[hora];
-            const indice = estudantes.findIndex((e) => e.toLowerCase() === nome.toLowerCase());
+            const mapaDia = obterMapaDia(dataISO);
+            const estudantes = mapaDia[hora];
+            const indice = estudantes.findIndex((e) => normalizarNome(e) === normalizarNome(nome));
 
             if (indice === -1) {
-                mostrarFeedback(`Nenhuma reserva encontrada para "${nome}" às ${String(hora).padStart(2, "0")}:00.`, "erro");
+                mostrarFeedback(
+                    `Nenhuma reserva encontrada para "${nome}" em ${formatarDataBR(dataISO)} às ${String(hora).padStart(2, "0")}:00.`,
+                    "erro"
+                );
                 return;
             }
 
             estudantes.splice(indice, 1);
             salvarEstado();
             atualizarInterface();
-            mostrarFeedback(`Reserva de ${nome} às ${String(hora).padStart(2, "0")}:00 cancelada.`, "info");
+            mostrarFeedback(
+                `Reserva de ${nome} em ${formatarDataBR(dataISO)} às ${String(hora).padStart(2, "0")}:00 cancelada.`,
+                "info"
+            );
         };
 
         const trocarHorario = () => {
             const nome = obterNomeInput();
             if (!nome) return;
 
+            const dataISO = obterDataSelecionada();
+            const mapaDia = obterMapaDia(dataISO);
             const horaOrigem = parseInt(document.getElementById("select_horario_principal").value, 10);
             const horaDestino = parseInt(document.getElementById("select_horario_destino").value, 10);
-            const estudantesOrigem = reservasSala[horaOrigem];
-            const indiceOrigem = estudantesOrigem.findIndex((e) => e.toLowerCase() === nome.toLowerCase());
+            const estudantesOrigem = mapaDia[horaOrigem];
+            const indiceOrigem = estudantesOrigem.findIndex((e) => normalizarNome(e) === normalizarNome(nome));
 
             if (indiceOrigem === -1) {
-                mostrarFeedback(`Nenhuma reserva encontrada para "${nome}" às ${String(horaOrigem).padStart(2, "0")}:00.`, "erro");
+                mostrarFeedback(
+                    `Nenhuma reserva encontrada para "${nome}" em ${formatarDataBR(dataISO)} às ${String(horaOrigem).padStart(2, "0")}:00.`,
+                    "erro"
+                );
                 return;
             }
 
-            const estudantesDestino = reservasSala[horaDestino];
+            const estudantesDestino = mapaDia[horaDestino];
 
             if (estudantesDestino.length >= LIMITE_ESTUDANTES) {
-                mostrarFeedback(`O horário das ${String(horaDestino).padStart(2, "0")}:00 está lotado.`, "erro");
+                mostrarFeedback(
+                    `O horário das ${String(horaDestino).padStart(2, "0")}:00 em ${formatarDataBR(dataISO)} está lotado.`,
+                    "erro"
+                );
                 return;
             }
 
-            if (estudantesDestino.some((e) => e.toLowerCase() === nome.toLowerCase())) {
-                mostrarFeedback(`${nome} já possui reserva às ${String(horaDestino).padStart(2, "0")}:00.`, "erro");
+            if (estudantesDestino.some((e) => normalizarNome(e) === normalizarNome(nome))) {
+                mostrarFeedback(
+                    `${nome} já possui reserva às ${String(horaDestino).padStart(2, "0")}:00 em ${formatarDataBR(dataISO)}.`,
+                    "erro"
+                );
                 return;
             }
 
@@ -462,6 +665,7 @@ const HORARIOS = [14, 10, 11];
             const agora = new Date();
             historicoTrocas.unshift({
                 estudante: estudanteMovido,
+                dataISO,
                 origem: horaOrigem,
                 destino: horaDestino,
                 horarioRegistro: agora.toLocaleTimeString("pt-br", { hour: "2-digit", minute: "2-digit" })
@@ -470,13 +674,19 @@ const HORARIOS = [14, 10, 11];
             salvarEstado();
             atualizarInterface();
             mostrarFeedback(
-                `Horário de ${estudanteMovido} alterado de ${String(horaOrigem).padStart(2, "0")}:00 para ${String(horaDestino).padStart(2, "0")}:00.`,
+                `Horário de ${estudanteMovido} em ${formatarDataBR(dataISO)} alterado de ${String(horaOrigem).padStart(2, "0")}:00 para ${String(horaDestino).padStart(2, "0")}:00.`,
                 "sucesso"
             );
             verificarLembretes();
         };
 
         document.getElementById("select_horario_principal").addEventListener("change", atualizarOpcoesDestino);
+
+        const dataInicial = obterDataHojeISO();
+        dataAtivaISO = garantirData(dataInicial);
+        document.getElementById("input_data_reserva").value = dataAtivaISO;
+        document.getElementById("filtro_data_consulta").value = dataAtivaISO;
+        atualizarVisibilidadeInputsData();
 
         atualizarOpcoesDestino();
         atualizarInterface();
@@ -485,4 +695,4 @@ const HORARIOS = [14, 10, 11];
             verificarLembretes();
             atualizarEstadoBotaoCancelarPrincipal();
             renderizarMinhasReservas();
-        }, 30000);
+        }, 15000);
