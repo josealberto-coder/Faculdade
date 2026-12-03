@@ -43,9 +43,22 @@
                 <div class="cabecalho_secao">
                     <div>
                         <h2>Consultar Horários • Sala-1</h2>
-                        <span class="subtitulo_secao">Apenas horários com vagas disponíveis na sala</span>
+                        <span class="subtitulo_secao">Apenas horários com vagas disponíveis na data escolhida</span>
                     </div>
                     <button type="button" class="btn_acao_aba" onclick="alternarAba('reservas')">Ir para Reservas</button>
+                </div>
+
+                <div class="filtro_secao">
+                    <label for="modo_data_consulta" class="label_filtro">Data da consulta</label>
+                    <select id="modo_data_consulta" onchange="alterarModoData(this.value)">
+                        <option value="hoje">Hoje</option>
+                        <option value="escolher">Escolher data</option>
+                    </select>
+                    <input
+                        type="date"
+                        id="filtro_data_consulta"
+                        onchange="sincronizarDataGlobal(this.value)"
+                    >
                 </div>
 
                 <ul class="lista_consulta_horarios" id="lista_consulta_horarios"></ul>
@@ -96,6 +109,15 @@
                 </div>
 
                 <div class="campo_grupo">
+                    <label for="modo_data_reserva">Data</label>
+                    <select id="modo_data_reserva" onchange="alterarModoData(this.value)">
+                        <option value="hoje">Hoje</option>
+                        <option value="escolher">Escolher data</option>
+                    </select>
+                    <input type="date" id="input_data_reserva" onchange="sincronizarDataGlobal(this.value)">
+                </div>
+
+                <div class="campo_grupo">
                     <label for="select_horario_principal">Horário</label>
                     <select id="select_horario_principal">
                         <option value="14">14:00</option>
@@ -126,7 +148,7 @@
                 <div class="cabecalho_secao">
                     <div>
                         <h2>Minhas Reservas</h2>
-                        <span class="subtitulo_secao">Cancelamento permitido apenas antes do horário previsto</span>
+                        <span class="subtitulo_secao">Cancelamento permitido apenas antes da data e horário previstos</span>
                     </div>
                 </div>
 
@@ -169,7 +191,6 @@
             </section>
         </div>
     </main>
-
     <script src="script.js"></script>
 </body>
 </html>
