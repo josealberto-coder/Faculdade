@@ -74,20 +74,4 @@ Espera -> {espera_total/len(tarefas)}
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 main()

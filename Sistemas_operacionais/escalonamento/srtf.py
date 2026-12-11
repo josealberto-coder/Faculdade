@@ -70,4 +70,6 @@ Vida -> {vida_total/len(tarefas)}
 Espera -> {espera_total/len(tarefas)}
 ''')
 
+
+
 main()
