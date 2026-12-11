@@ -54,7 +54,6 @@ def propriedade(tarefas):
         Vida_total += temp_vida
         espera_total +=espera
         print(
-            
 f'''
 {nome}:
 Ingresso: {ingresso}

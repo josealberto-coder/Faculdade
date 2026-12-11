@@ -52,7 +52,6 @@ def srtf(tarefas):
         espera_total += espera
 
         print(
-            
 f'''
 {nome}:
 Ingresso: {t[0]}
