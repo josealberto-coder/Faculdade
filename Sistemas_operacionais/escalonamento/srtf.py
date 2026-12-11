@@ -15,11 +15,9 @@ def main():
 
 
 
-
-
 def srtf(tarefas):
     restante = [t[1] for t in tarefas]
-    conclusao = [0, 0, 0, 0]
+    conclusao = [0] * len(tarefas)
     tempo = 0
     concluidas = 0
 
@@ -43,12 +41,15 @@ def srtf(tarefas):
         if restante[escolhida] == 0:
             conclusao[escolhida] = tempo
             concluidas += 1
-
+    vida_total = 0
+    espera_total = 0
     for i, t in enumerate(tarefas):
         nome = t[3]
         duracao = t[1]
         tem_vida = conclusao[i] - t[0]
         espera = tem_vida - duracao
+        vida_total += tem_vida
+        espera_total += espera
 
         print(
             
@@ -62,15 +63,11 @@ Tempo de conclusão: {conclusao[i]}
 Propriedade: {t[2]}
 
 ''')
-                
 
-
-
-
-
-
-
-def pausar(): 
-    input("Pressione enter para continuar...")
+    print(f''' 
+Média:
+Vida -> {vida_total/len(tarefas)}
+Espera -> {espera_total/len(tarefas)}
+''')
 
 main()

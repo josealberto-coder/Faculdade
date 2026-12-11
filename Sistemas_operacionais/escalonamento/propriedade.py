@@ -17,7 +17,7 @@ def propriedade(tarefas):
     restante = [t[1] for t in tarefas]
     propriedade = [p[2] for p in tarefas]
 
-    conclusao = [0, 0, 0, 0]
+    conclusao = [0] * len(tarefas)
     tempo = 0
     concluidos = 0
 
@@ -42,6 +42,8 @@ def propriedade(tarefas):
             conclusao[escolhido] = tempo
             concluidos +=1
 
+    Vida_total = 0
+    espera_total = 0
     for i, t in enumerate(tarefas):
         nome = t[3]
         ingresso = t[0]
@@ -49,7 +51,8 @@ def propriedade(tarefas):
         propriedade = t[2]
         temp_vida = conclusao[i] - ingresso
         espera = temp_vida - duracao
-
+        Vida_total += temp_vida
+        espera_total +=espera
         print(
             
 f'''
@@ -59,8 +62,13 @@ Duração: {duracao}
 Tempo de vida: {temp_vida}
 Tempo de espera: {espera}
 Tempo de conclusão: {conclusao[i]}
-Propriedade: {propriedade}
+Propriedade: {propriedade}\n
+''')
 
+    print(f''' 
+Média:
+Vida -> {Vida_total/len(tarefas)}
+Espera -> {espera_total/len(tarefas)}
 ''')
 
 

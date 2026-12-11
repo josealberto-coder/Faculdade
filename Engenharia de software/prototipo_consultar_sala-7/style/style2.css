@@ -605,3 +605,12 @@ body {
         align-items: flex-start;
     }
 }
+
+.btn_cancelar:disabled,
+.btn_trocar:disabled,
+.btn_remover_item:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+    opacity: 0.8;
+}

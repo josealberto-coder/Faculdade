@@ -43,7 +43,7 @@
                 <div class="cabecalho_secao">
                     <div>
                         <h2>Consultar Horários • Sala-1</h2>
-                        <span class="subtitulo_secao">Apenas horários com vagas disponíveis na data escolhida</span>
+                        <span class="subtitulo_secao" id="subtitulo_consulta">Apenas horários com vagas disponíveis na data escolhida</span>
                     </div>
                     <button type="button" class="btn_acao_aba" onclick="alternarAba('reservas')">Ir para Reservas</button>
                 </div>
@@ -59,6 +59,12 @@
                         id="filtro_data_consulta"
                         onchange="sincronizarDataGlobal(this.value)"
                     >
+
+                    <label for="filtro_tipo_consulta" class="label_filtro">Exibição</label>
+                    <select id="filtro_tipo_consulta" onchange="alterarTipoConsulta(this.value)">
+                        <option value="livres">Horários livres</option>
+                        <option value="todos">Ver tudo</option>
+                    </select>
                 </div>
 
                 <ul class="lista_consulta_horarios" id="lista_consulta_horarios"></ul>
@@ -136,7 +142,7 @@
 
                 <div class="grupo_botoes">
                     <button type="button" class="btn btn_reservar" onclick="reservarSala()">Reservar</button>
-                    <button type="button" class="btn btn_trocar" onclick="trocarHorario()">Trocar</button>
+                    <button type="button" class="btn btn_trocar" id="btn_trocar_principal" onclick="trocarHorario()">Trocar</button>
                     <button type="button" class="btn btn_cancelar" id="btn_cancelar_principal" onclick="cancelarReserva()">Cancelar</button>
                 </div>
             </section>
@@ -148,7 +154,7 @@
                 <div class="cabecalho_secao">
                     <div>
                         <h2>Minhas Reservas</h2>
-                        <span class="subtitulo_secao">Cancelamento permitido apenas antes da data e horário previstos</span>
+                        <span class="subtitulo_secao">Cancelamento e troca permitidos apenas antes do lembrete (30 min antes)</span>
                     </div>
                 </div>
 
