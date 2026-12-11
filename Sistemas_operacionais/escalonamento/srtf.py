@@ -4,7 +4,7 @@ import os
 def main():
     #[ingresso, duração, propriedade, t-n]
 
-    tarefas = [[5, 10, 4, "T1"],[15, 30, 2, "T2"], [10, 20, 1, "T3"], [0, 40, 3, "T4"]]
+    tarefas = [[0, 10, 2, "T1"],[1, 4, 3, "T2"], [2, 3, 1, "T3"]]
 
     srtf(tarefas)
 
